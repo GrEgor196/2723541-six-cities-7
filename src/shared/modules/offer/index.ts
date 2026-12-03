@@ -8,3 +8,4 @@ export * from './offer.controller.js';
 export * from './offer-request.type.js';
 export * from './rdo/offer-list-item.rdo.js';
 export * from './rdo/offer.rdo.js';
+export * from './type/param-offerid.type.js';

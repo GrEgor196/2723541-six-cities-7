@@ -15,6 +15,7 @@ import type {
 import type { UpdateOfferDto } from './dto/update-offer.dto.js';
 import { OfferListItemRdo } from './rdo/offer-list-item.rdo.js';
 import { OfferRdo } from './rdo/offer.rdo.js';
+import type { ParamOfferId } from './type/param-offerid.type.js';
 
 @injectable()
 export class OfferController extends BaseController {
@@ -25,10 +26,10 @@ export class OfferController extends BaseController {
     super(logger);
     this.logger.info('Register routes for OfferController...');
 
-    this.addRoute({ path: '/premium/:city', method: HttpMethod.Get, handler: this.getPremium });
-    this.addRoute({ path: '/', method: HttpMethod.Get, handler: this.getList });
+    this.addRoute({ path: '/premium/:city', method: HttpMethod.Get, handler: this.indexPremium });
+    this.addRoute({ path: '/', method: HttpMethod.Get, handler: this.index });
     this.addRoute({ path: '/', method: HttpMethod.Post, handler: this.create });
-    this.addRoute({ path: '/:offerId', method: HttpMethod.Get, handler: this.getById });
+    this.addRoute({ path: '/:offerId', method: HttpMethod.Get, handler: this.show });
     this.addRoute({ path: '/:offerId', method: HttpMethod.Patch, handler: this.update });
     this.addRoute({ path: '/:offerId', method: HttpMethod.Delete, handler: this.delete });
   }
@@ -57,7 +58,7 @@ export class OfferController extends BaseController {
     });
   }
 
-  public async getList({ query }: GetOffersRequest, res: Response): Promise<void> {
+  public async index({ query }: GetOffersRequest, res: Response): Promise<void> {
     const parsedLimit = query.limit ? Number.parseInt(query.limit, 10) : undefined;
     const limit = parsedLimit && parsedLimit > 0 ? parsedLimit : undefined;
     const offers = await this.offerService.find(limit);
@@ -72,8 +73,11 @@ export class OfferController extends BaseController {
     this.created(res, this.toOfferRdo(offer));
   }
 
-  public async getById(req: Request, res: Response): Promise<void> {
-    const offerId = String(req.params.offerId);
+  public async show(
+    { params }: Request<ParamOfferId>,
+    res: Response,
+  ): Promise<void> {
+    const { offerId } = params;
     const offer = await this.offerService.findById(offerId);
 
     if (!offer) {
@@ -83,9 +87,11 @@ export class OfferController extends BaseController {
     this.ok(res, this.toOfferRdo(offer));
   }
 
-  public async update(req: Request, res: Response): Promise<void> {
-    const offerId = String(req.params.offerId);
-    const body = req.body as UpdateOfferDto;
+  public async update(
+    { params, body }: Request<ParamOfferId, unknown, UpdateOfferDto>,
+    res: Response,
+  ): Promise<void> {
+    const { offerId } = params;
     const offer = await this.offerService.updateById(offerId, body);
 
     if (!offer) {
@@ -95,8 +101,11 @@ export class OfferController extends BaseController {
     this.ok(res, this.toOfferRdo(offer));
   }
 
-  public async delete(req: Request, res: Response): Promise<void> {
-    const offerId = String(req.params.offerId);
+  public async delete(
+    { params }: Request<ParamOfferId>,
+    res: Response,
+  ): Promise<void> {
+    const { offerId } = params;
     const offer = await this.offerService.deleteById(offerId);
 
     if (!offer) {
@@ -106,7 +115,7 @@ export class OfferController extends BaseController {
     this.noContent(res);
   }
 
-  public async getPremium(req: Request, res: Response): Promise<void> {
+  public async indexPremium(req: Request, res: Response): Promise<void> {
     const city = String(req.params.city) as CityName;
     const offers = await this.offerService.findPremium(city);
     this.ok(res, offers.map((offer) => this.toOfferListItemRdo(offer)));

@@ -6,7 +6,7 @@ import { inject, injectable } from 'inversify';
 import { fillDTO } from '../../helpers/index.js';
 import { Logger } from '../../libs/logger/index.js';
 import { BaseController, HttpError, HttpMethod } from '../../libs/rest/index.js';
-import type { OfferEntity, OfferService } from '../offer/index.js';
+import type { OfferEntity, OfferService, ParamOfferId } from '../offer/index.js';
 import { OfferListItemRdo } from '../offer/index.js';
 import { Component } from '../../types/index.js';
 import type { FavoriteService } from './favorite-service.interface.js';
@@ -21,9 +21,9 @@ export class FavoriteController extends BaseController {
     super(logger);
     this.logger.info('Register routes for FavoriteController...');
 
-    this.addRoute({ path: '/', method: HttpMethod.Get, handler: this.getList });
-    this.addRoute({ path: '/:offerId', method: HttpMethod.Put, handler: this.add });
-    this.addRoute({ path: '/:offerId', method: HttpMethod.Delete, handler: this.remove });
+    this.addRoute({ path: '/', method: HttpMethod.Get, handler: this.index });
+    this.addRoute({ path: '/:offerId', method: HttpMethod.Put, handler: this.create });
+    this.addRoute({ path: '/:offerId', method: HttpMethod.Delete, handler: this.delete });
   }
 
   private getUserId(res: Response): string {
@@ -59,7 +59,7 @@ export class FavoriteController extends BaseController {
     });
   }
 
-  public async getList(_req: Request, res: Response): Promise<void> {
+  public async index(_req: Request, res: Response): Promise<void> {
     const userId = this.getUserId(res);
     const favorites = await this.favoriteService.findByUserId(userId);
     const offers = favorites
@@ -70,9 +70,12 @@ export class FavoriteController extends BaseController {
     this.ok(res, offers);
   }
 
-  public async add(req: Request, res: Response): Promise<void> {
+  public async create(
+    { params }: Request<ParamOfferId>,
+    res: Response,
+  ): Promise<void> {
     const userId = this.getUserId(res);
-    const offerId = String(req.params.offerId);
+    const { offerId } = params;
     const offer = await this.offerService.findById(offerId);
 
     if (!offer) {
@@ -83,9 +86,12 @@ export class FavoriteController extends BaseController {
     this.ok(res, this.toOfferListItemRdo(offer, true));
   }
 
-  public async remove(req: Request, res: Response): Promise<void> {
+  public async delete(
+    { params }: Request<ParamOfferId>,
+    res: Response,
+  ): Promise<void> {
     const userId = this.getUserId(res);
-    const offerId = String(req.params.offerId);
+    const { offerId } = params;
     const offer = await this.offerService.findById(offerId);
 
     if (!offer) {
