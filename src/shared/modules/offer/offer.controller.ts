@@ -16,12 +16,14 @@ import type { UpdateOfferDto } from './dto/update-offer.dto.js';
 import { OfferListItemRdo } from './rdo/offer-list-item.rdo.js';
 import { OfferRdo } from './rdo/offer.rdo.js';
 import type { ParamOfferId } from './type/param-offerid.type.js';
+import { CommentRdo, CommentService } from '../comment/index.js';
 
 @injectable()
 export class OfferController extends BaseController {
   constructor(
     @inject(Component.Logger) protected readonly logger: Logger,
     @inject(Component.OfferService) private readonly offerService: OfferService,
+    @inject(Component.CommentService) private readonly commentService: CommentService,
   ) {
     super(logger);
     this.logger.info('Register routes for OfferController...');
@@ -32,6 +34,7 @@ export class OfferController extends BaseController {
     this.addRoute({ path: '/:offerId', method: HttpMethod.Get, handler: this.show });
     this.addRoute({ path: '/:offerId', method: HttpMethod.Patch, handler: this.update });
     this.addRoute({ path: '/:offerId', method: HttpMethod.Delete, handler: this.delete });
+    this.addRoute({ path: '/:offerId/comments', method: HttpMethod.Get, handler: this.getComments });
   }
 
   private createNotFoundError(offerId: string): HttpError {
@@ -80,8 +83,12 @@ export class OfferController extends BaseController {
     const { offerId } = params;
     const offer = await this.offerService.findById(offerId);
 
-    if (!offer) {
-      throw this.createNotFoundError(offerId);
+    if (! offer) {
+      throw new HttpError(
+        StatusCodes.NOT_FOUND,
+        `Offer with id ${offerId} not found.`,
+        'OfferController'
+      );
     }
 
     this.ok(res, this.toOfferRdo(offer));
@@ -109,7 +116,11 @@ export class OfferController extends BaseController {
     const offer = await this.offerService.deleteById(offerId);
 
     if (!offer) {
-      throw this.createNotFoundError(offerId);
+      throw new HttpError(
+        StatusCodes.NOT_FOUND,
+        `Offer with id ${offerId} not found.`,
+        'OfferController'
+      );
     }
 
     this.noContent(res);
@@ -119,5 +130,31 @@ export class OfferController extends BaseController {
     const city = String(req.params.city) as CityName;
     const offers = await this.offerService.findPremium(city);
     this.ok(res, offers.map((offer) => this.toOfferListItemRdo(offer)));
+  }
+
+  public async getComments(
+    { params }: Request<ParamOfferId>,
+    res: Response,
+  ): Promise<void> {
+    const { offerId } = params;
+    const offer = await this.offerService.findById(offerId);
+
+    if (!offer) {
+      throw new HttpError(
+        StatusCodes.NOT_FOUND,
+        `Offer with ID ${offerId} not found.`,
+        'OfferController',
+      );
+    }
+
+    const comments = await this.commentService.findByOfferId(offerId);
+
+    this.ok(
+      res,
+      comments.map((comment) => fillDTO(CommentRdo, {
+        ...comment.toObject(),
+        id: comment.id,
+      })),
+    );
   }
 }

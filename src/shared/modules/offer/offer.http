@@ -90,3 +90,9 @@ Content-Type: application/json
 DELETE {{baseUrl}}/offers/{{offerId}} HTTP/1.1
 
 ###
+
+
+## Список комментариев к объявлению
+GET {{baseUrl}}/offers/{{offerId}}/comments HTTP/1.1
+
+###

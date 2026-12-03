@@ -9,7 +9,7 @@ info:
   version: 1.0.0
 
 servers:
-  - url: http://localhost:4000/api
+  - url: http://localhost:4000
     description: Локальный сервер
 
 tags:
@@ -161,7 +161,7 @@ paths:
         '400':
           $ref: '#/components/responses/badRequest'
 
-  /comments/{offerId}:
+  /offers/{offerId}/comments:
     parameters:
       - $ref: '#/components/parameters/offerId'
 
@@ -185,6 +185,7 @@ paths:
         '404':
           $ref: '#/components/responses/notFound'
 
+  /comments:
     post:
       tags: [comments]
       operationId: createComment
@@ -843,6 +844,21 @@ components:
     createComment:
       allOf:
         - $ref: '#/components/schemas/commentData'
+        - type: object
+          required:
+            - offerId
+            - userId
+          properties:
+            offerId:
+              type: string
+              pattern: '^[0-9a-fA-F]{24}$'
+              description: Идентификатор предложения.
+              example: 6329c3d6a04ab1061c6425ea
+            userId:
+              type: string
+              pattern: '^[0-9a-fA-F]{24}$'
+              description: Идентификатор автора комментария.
+              example: 6329c3d6a04ab1061c6425eb
       unevaluatedProperties: false
 
     comment:
