@@ -30,7 +30,14 @@ export abstract class BaseController implements Controller {
     RequestQuery extends Query,
   >(route: Route<Params, ResponseBody, RequestBody, RequestQuery>): void {
     const wrapperAsyncHandler = asyncHandler(route.handler.bind(this));
-    this._router[route.method](route.path, wrapperAsyncHandler);
+    const middlewareHandlers = route.middlewares?.map(
+      (item) => asyncHandler(item.execute.bind(item))
+    );
+    const allHandlers = [
+      ...(middlewareHandlers ?? []),
+      wrapperAsyncHandler,
+    ];
+    this._router[route.method](route.path, ...allHandlers);
     this.logger.info(`Route added: ${route.method.toUpperCase()} ${route.path}`);
   }
 
