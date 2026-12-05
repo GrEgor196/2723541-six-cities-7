@@ -3,6 +3,7 @@ import type { DocumentType } from '@typegoose/typegoose';
 import type { Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import { inject, injectable } from 'inversify';
+import { Types } from 'mongoose';
 import { fillDTO } from '../../helpers/index.js';
 import { Logger } from '../../libs/logger/index.js';
 import { BaseController, HttpError, HttpMethod, ValidateObjectIdMiddleware } from '../../libs/rest/index.js';
@@ -37,13 +38,13 @@ export class FavoriteController extends BaseController {
     });
   }
 
-  private getUserId(res: Response): string {
-    const { userId } = res.locals;
+  private getUserId(req: Request): string {
+    const userId = req.get('X-User-Id');
 
-    if (typeof userId !== 'string') {
+    if (!userId || !Types.ObjectId.isValid(userId)) {
       throw new HttpError(
-        StatusCodes.UNAUTHORIZED,
-        'Authentication required.',
+        StatusCodes.BAD_REQUEST,
+        'X-User-Id header must contain a valid user ID.',
         'FavoriteController',
       );
     }
@@ -70,8 +71,8 @@ export class FavoriteController extends BaseController {
     });
   }
 
-  public async index(_req: Request, res: Response): Promise<void> {
-    const userId = this.getUserId(res);
+  public async index(req: Request, res: Response): Promise<void> {
+    const userId = this.getUserId(req);
     const favorites = await this.favoriteService.findByUserId(userId);
     const offers = favorites
       .map((favorite) => favorite.offerId)
@@ -82,10 +83,11 @@ export class FavoriteController extends BaseController {
   }
 
   public async create(
-    { params }: Request<ParamOfferId>,
+    req: Request<ParamOfferId>,
     res: Response,
   ): Promise<void> {
-    const userId = this.getUserId(res);
+    const userId = this.getUserId(req);
+    const { params } = req;
     const { offerId } = params;
     const offer = await this.offerService.findById(offerId);
 
@@ -98,10 +100,11 @@ export class FavoriteController extends BaseController {
   }
 
   public async delete(
-    { params }: Request<ParamOfferId>,
+    req: Request<ParamOfferId>,
     res: Response,
   ): Promise<void> {
-    const userId = this.getUserId(res);
+    const userId = this.getUserId(req);
+    const { params } = req;
     const { offerId } = params;
     const offer = await this.offerService.findById(offerId);
 

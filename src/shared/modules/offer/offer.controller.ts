@@ -24,6 +24,7 @@ import { OfferRdo } from './rdo/offer.rdo.js';
 import type { ParamOfferId } from './type/param-offerid.type.js';
 import { CommentRdo, CommentService } from '../comment/index.js';
 import { CreateOfferDto } from './dto/create-offer.dto.js';
+import type { FavoriteService } from '../favorite/index.js';
 
 @injectable()
 export class OfferController extends BaseController {
@@ -31,6 +32,7 @@ export class OfferController extends BaseController {
     @inject(Component.Logger) protected readonly logger: Logger,
     @inject(Component.OfferService) private readonly offerService: OfferService,
     @inject(Component.CommentService) private readonly commentService: CommentService,
+    @inject(Component.FavoriteService) private readonly favoriteService: FavoriteService,
   ) {
     super(logger);
     this.logger.info('Register routes for OfferController...');
@@ -151,12 +153,13 @@ export class OfferController extends BaseController {
     const offer = await this.offerService.deleteById(offerId);
 
     if (!offer) {
-      throw new HttpError(
-        StatusCodes.NOT_FOUND,
-        `Offer with id ${offerId} not found.`,
-        'OfferController'
-      );
+      throw this.createNotFoundError(offerId);
     }
+
+    await Promise.all([
+      this.commentService.deleteByOfferId(offerId),
+      this.favoriteService.deleteByOfferId(offerId),
+    ]);
 
     this.noContent(res);
   }
