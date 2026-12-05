@@ -3,10 +3,11 @@ import type { DocumentType } from '@typegoose/typegoose';
 import type { Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import { inject, injectable } from 'inversify';
+import { Types } from 'mongoose';
 import { fillDTO } from '../../helpers/index.js';
 import { Logger } from '../../libs/logger/index.js';
-import { BaseController, HttpError, HttpMethod } from '../../libs/rest/index.js';
-import type { OfferEntity, OfferService } from '../offer/index.js';
+import { BaseController, HttpError, HttpMethod, ValidateObjectIdMiddleware } from '../../libs/rest/index.js';
+import type { OfferEntity, OfferService, ParamOfferId } from '../offer/index.js';
 import { OfferListItemRdo } from '../offer/index.js';
 import { Component } from '../../types/index.js';
 import type { FavoriteService } from './favorite-service.interface.js';
@@ -21,18 +22,29 @@ export class FavoriteController extends BaseController {
     super(logger);
     this.logger.info('Register routes for FavoriteController...');
 
-    this.addRoute({ path: '/', method: HttpMethod.Get, handler: this.getList });
-    this.addRoute({ path: '/:offerId', method: HttpMethod.Put, handler: this.add });
-    this.addRoute({ path: '/:offerId', method: HttpMethod.Delete, handler: this.remove });
+    this.addRoute({ path: '/', method: HttpMethod.Get, handler: this.index });
+    this.addRoute({
+      path: '/:offerId',
+      method: HttpMethod.Put,
+      handler: this.create,
+      middlewares: [new ValidateObjectIdMiddleware('offerId')],
+    });
+
+    this.addRoute({
+      path: '/:offerId',
+      method: HttpMethod.Delete,
+      handler: this.delete,
+      middlewares: [new ValidateObjectIdMiddleware('offerId')],
+    });
   }
 
-  private getUserId(res: Response): string {
-    const { userId } = res.locals;
+  private getUserId(req: Request): string {
+    const userId = req.get('X-User-Id');
 
-    if (typeof userId !== 'string') {
+    if (!userId || !Types.ObjectId.isValid(userId)) {
       throw new HttpError(
-        StatusCodes.UNAUTHORIZED,
-        'Authentication required.',
+        StatusCodes.BAD_REQUEST,
+        'X-User-Id header must contain a valid user ID.',
         'FavoriteController',
       );
     }
@@ -59,8 +71,8 @@ export class FavoriteController extends BaseController {
     });
   }
 
-  public async getList(_req: Request, res: Response): Promise<void> {
-    const userId = this.getUserId(res);
+  public async index(req: Request, res: Response): Promise<void> {
+    const userId = this.getUserId(req);
     const favorites = await this.favoriteService.findByUserId(userId);
     const offers = favorites
       .map((favorite) => favorite.offerId)
@@ -70,9 +82,13 @@ export class FavoriteController extends BaseController {
     this.ok(res, offers);
   }
 
-  public async add(req: Request, res: Response): Promise<void> {
-    const userId = this.getUserId(res);
-    const offerId = String(req.params.offerId);
+  public async create(
+    req: Request<ParamOfferId>,
+    res: Response,
+  ): Promise<void> {
+    const userId = this.getUserId(req);
+    const { params } = req;
+    const { offerId } = params;
     const offer = await this.offerService.findById(offerId);
 
     if (!offer) {
@@ -83,9 +99,13 @@ export class FavoriteController extends BaseController {
     this.ok(res, this.toOfferListItemRdo(offer, true));
   }
 
-  public async remove(req: Request, res: Response): Promise<void> {
-    const userId = this.getUserId(res);
-    const offerId = String(req.params.offerId);
+  public async delete(
+    req: Request<ParamOfferId>,
+    res: Response,
+  ): Promise<void> {
+    const userId = this.getUserId(req);
+    const { params } = req;
+    const { offerId } = params;
     const offer = await this.offerService.findById(offerId);
 
     if (!offer) {

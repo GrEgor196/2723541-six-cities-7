@@ -44,14 +44,14 @@ Content-Type: application/json
       "longitude": 2.351499
     }
   },
-  "previewImage": "preview-apartment.jpg",
+  "previewImage": "https://example.com/images/preview-apartment.jpg",
   "images": [
-    "apartment-1.jpg",
-    "apartment-2.jpg",
-    "apartment-3.jpg",
-    "apartment-4.jpg",
-    "apartment-5.jpg",
-    "apartment-6.jpg"
+    "https://example.com/images/apartment-1.jpg",
+    "https://example.com/images/apartment-2.jpg",
+    "https://example.com/images/apartment-3.jpg",
+    "https://example.com/images/apartment-4.jpg",
+    "https://example.com/images/apartment-5.jpg",
+    "https://example.com/images/apartment-6.jpg"
   ],
   "isPremium": true,
   "housingType": "apartment",
@@ -88,5 +88,11 @@ Content-Type: application/json
 ## Удалить предложение
 
 DELETE {{baseUrl}}/offers/{{offerId}} HTTP/1.1
+
+###
+
+
+## Список комментариев к объявлению
+GET {{baseUrl}}/offers/{{offerId}}/comments HTTP/1.1
 
 ###

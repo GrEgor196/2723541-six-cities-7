@@ -7,7 +7,7 @@ Content-Type: application/json
 {
   "name": "Jack Torrance",
   "email": "torans@overlook.net",
-  "avatar": "torrance.png",
+  "avatar": "https://example.com/avatars/torrance.png",
   "password": "shining",
   "type": "обычный"
 }

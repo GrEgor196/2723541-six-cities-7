@@ -5,6 +5,7 @@ import { Route } from '../index.js';
 import { Controller } from './controller.interface.js';
 import { StatusCodes } from 'http-status-codes';
 import asyncHandler from 'express-async-handler';
+import type { ParamsDictionary, Query } from 'express-serve-static-core';
 
 const DEFAULT_CONTENT_TYPE = 'application/json';
 
@@ -22,9 +23,21 @@ export abstract class BaseController implements Controller {
     return this._router;
   }
 
-  public addRoute(route: Route): void {
+  public addRoute<
+    Params extends ParamsDictionary,
+    ResponseBody,
+    RequestBody,
+    RequestQuery extends Query,
+  >(route: Route<Params, ResponseBody, RequestBody, RequestQuery>): void {
     const wrapperAsyncHandler = asyncHandler(route.handler.bind(this));
-    this._router[route.method](route.path, wrapperAsyncHandler);
+    const middlewareHandlers = route.middlewares?.map(
+      (item) => asyncHandler(item.execute.bind(item))
+    );
+    const allHandlers = [
+      ...(middlewareHandlers ?? []),
+      wrapperAsyncHandler,
+    ];
+    this._router[route.method](route.path, ...allHandlers);
     this.logger.info(`Route added: ${route.method.toUpperCase()} ${route.path}`);
   }
 
