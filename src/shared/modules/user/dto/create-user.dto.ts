@@ -1,9 +1,37 @@
+import {
+  IsEmail,
+  IsEnum,
+  IsOptional,
+  IsString,
+  IsUrl,
+  Matches,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 import { UserType } from '../../../types/user-type.enum.js';
+import { CreateUserValidationMessage } from './create-user.messages.js';
 
 export class CreateUserDto {
+  @IsString({ message: CreateUserValidationMessage.name.invalidFormat })
+  @MinLength(1, { message: CreateUserValidationMessage.name.minLength })
+  @MaxLength(15, { message: CreateUserValidationMessage.name.maxLength })
   public name: string;
+
+  @IsEmail({}, { message: CreateUserValidationMessage.email.invalidFormat })
   public email: string;
+
+  @IsOptional()
+  @IsUrl({}, { message: CreateUserValidationMessage.avatar.invalidFormat })
+  @Matches(/\.(jpe?g|png)(\?.*)?$/i, {
+    message: CreateUserValidationMessage.avatar.invalidExtension,
+  })
   public avatar?: string;
+
+  @IsString({ message: CreateUserValidationMessage.password.invalidFormat })
+  @MinLength(6, { message: CreateUserValidationMessage.password.minLength })
+  @MaxLength(12, { message: CreateUserValidationMessage.password.maxLength })
   public password: string;
+
+  @IsEnum(UserType, { message: CreateUserValidationMessage.type.invalid })
   public type: UserType;
 }
