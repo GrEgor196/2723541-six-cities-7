@@ -1,5 +1,5 @@
 import { Middleware } from './middleware.interface.js';
-import { DocumentExists } from '../../../types/index.js';
+import type { DocumentExists } from '../../../types/index.js';
 import { NextFunction, Request, Response } from 'express';
 import { HttpError } from '../errors/http-error.js';
 import { StatusCodes } from 'http-status-codes';
@@ -14,7 +14,15 @@ export class DocumentExistsMiddleware implements Middleware {
   public async execute({ params } : Request, _res: Response, next: NextFunction): Promise<void> {
     const documentId = params[this.paramName];
 
-    if (! await this.service.exists(documentId)) {
+    if (typeof documentId !== 'string') {
+      throw new HttpError(
+        StatusCodes.BAD_REQUEST,
+        `Invalid document id: ${documentId}`,
+        'DocumentExistsMiddleware',
+      );
+    }
+
+    if (!await this.service.exists(documentId)) {
       throw new HttpError(
         StatusCodes.NOT_FOUND,
         `${this.entityName} with id ${documentId} not found`,
