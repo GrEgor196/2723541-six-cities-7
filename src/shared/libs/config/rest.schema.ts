@@ -61,6 +61,6 @@ export const configRestSchema = convict<RestSchema>({
     doc: 'Directory for uploading files',
     format: String,
     env: 'UPLOAD_DIRECTORY',
-    default: 'upload'
+    default: 'uploads'
   }
 });
